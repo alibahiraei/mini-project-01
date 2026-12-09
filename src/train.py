@@ -1,5 +1,7 @@
 from pathlib import Path
+import joblib
 import pandas as pd
+
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
@@ -17,8 +19,8 @@ from sklearn.metrics import (
 )
 
 #load dataset
-BAS_DIR= Path(__file__).resolve().parent.parent
-DATA_PATH= BAS_DIR / "data" / "creditcard.csv"
+BASE_DIR= Path(__file__).resolve().parent.parent
+DATA_PATH= BASE_DIR / "data" / "creditcard.csv"
 
 df=pd.read_csv(DATA_PATH)
 
@@ -39,7 +41,7 @@ logistic_model=Pipeline([
 
 # train the model
 logistic_model.fit(X_train,y_train)
-#print("Logistic Regression training completed.")
+
 
 # Create KNN Pipeline
 
@@ -51,7 +53,6 @@ knn_model = Pipeline([
 # Train the model
 knn_model.fit(X_train, y_train)
 
-#print("KNN training completed.")
 
 # Create Decision Tree Pipeline
 
@@ -62,7 +63,7 @@ tree_model = Pipeline([
 # Train the model
 tree_model.fit(X_train, y_train)
 
-#print("Decision Tree training completed.")
+
 
 def evaluate_model(model, X_test, y_test, model_name):
 
@@ -92,100 +93,122 @@ def evaluate_model(model, X_test, y_test, model_name):
 # evaluate_model(
 #     tree_model, X_test, y_test, "Decision Tree")
 
+###########################################################################################################################
 
 # 5-Fold Stratified Cross Validation
+def fold_model ():
+    cv = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=42
+    )
 
-cv = StratifiedKFold(
-    n_splits=5,
-    shuffle=True,
-    random_state=42
-)
+    scoring = {
+        "precision": "precision",
+        "recall": "recall",
+        "f1": "f1"
+    }
 
-scoring = {
-    "precision": "precision",
-    "recall": "recall",
-    "f1": "f1"
-}
+    models = {
+        "Logistic Regression": logistic_model,
+        "KNN": knn_model,
+        "Decision Tree": tree_model
+    }
 
-models = {
-    "Logistic Regression": logistic_model,
-    "KNN": knn_model,
-    "Decision Tree": tree_model
-}
+    for name, model in models.items():
 
-# for name, model in models.items():
+        scores = cross_validate(
+                model,
+                X_train,
+                y_train,
+                cv=cv,
+                scoring=scoring
+            )
 
-#     scores = cross_validate(
-#         model,
-#         X_train,
-#         y_train,
-#         cv=cv,
-#         scoring=scoring
-#     )
+        print(f"\n====={name}=====")
+        print("Mean Precision:", scores["test_precision"].mean())
+        print("Mean Recall:", scores["test_recall"].mean())
+        print("Mean F1:", scores["test_f1"].mean())
 
-#     print(f"\n===== {name} =====")
-#     print("Mean Precision:", scores["test_precision"].mean())
-#     print("Mean Recall:", scores["test_recall"].mean())
-#     print("Mean F1:", scores["test_f1"].mean())
+###########################################################################################################
 
 # Experiment 1: Effect of Scaling on KNN
+def expriment_scaling ():
 
-knn_without_scaling = KNeighborsClassifier(n_neighbors=5)
+    knn_without_scaling = KNeighborsClassifier(n_neighbors=5)
+    knn_with_scaling = Pipeline([
+        ("scaler", StandardScaler()),
+        ("model", KNeighborsClassifier(n_neighbors=5))
+    ])
+    experiments = {
+        "Without Scaling": knn_without_scaling,
+        "With Scaling": knn_with_scaling
+    }
 
-knn_with_scaling = Pipeline([
-    ("scaler", StandardScaler()),
-    ("model", KNeighborsClassifier(n_neighbors=5))
-])
+    for name, model in experiments.items():
 
-experiments = {
-    "Without Scaling": knn_without_scaling,
-    "With Scaling": knn_with_scaling
-}
+        model.fit(X_train, y_train)
 
-# for name, model in experiments.items():
+        y_pred = model.predict(X_test)
 
-#     model.fit(X_train, y_train)
-
-#     y_pred = model.predict(X_test)
-
-#     print(f"\n===== KNN {name} =====")
-#     print("Precision:", precision_score(y_test, y_pred))
-#     print("Recall:", recall_score(y_test, y_pred))
-#     print("F1-score:", f1_score(y_test, y_pred))
+        print(f"\n===== KNN {name} =====")
+        print("Precision:", precision_score(y_test, y_pred))
+        print("Recall:", recall_score(y_test, y_pred))
+        print("F1-score:", f1_score(y_test, y_pred))
+##########################################################################################################
 
 #Option 2: Decision Tree hyperparametr
-# for i in [2,5,10,None]:
-#     tree_model_deep=DecisionTreeClassifier(max_depth=i,random_state=42)
-#     tree_model_deep.fit(X_train,y_train)
-#     y_pred_deep=tree_model_deep.predict(X_test)
-#     print(f"\n===== Parameter Value {i} =====")
-#     print("Precision:", precision_score(y_test, y_pred_deep))
-#     print("Recall:", recall_score(y_test, y_pred_deep))
-#     print("F1-score:", f1_score(y_test, y_pred_deep))
 
+def option_hyperparametr ():
+    for i in [2,5,10,None]:
+        tree_model_deep=DecisionTreeClassifier(max_depth=i,random_state=42)
+        tree_model_deep.fit(X_train,y_train)
+        y_pred_deep=tree_model_deep.predict(X_test)
+        print(f"\n===== Parameter Value {i} =====")
+        print("Precision:", precision_score(y_test, y_pred_deep))
+        print("Recall:", recall_score(y_test, y_pred_deep))
+        print("F1-score:", f1_score(y_test, y_pred_deep))
+
+##############################################################################################################
 # impact classification threshold
-models = {
-    "Logistic Regression": logistic_model,
-    "KNN": knn_model,
-    "Decision Tree": tree_model
-}
-Threshold=[0.3,0.5,0.7]
+def impact_therskold ():
 
-for model_name,model in models.items():
-    y_proba=model.predict_proba(X_test)[:,1]
-    print(f"\n===== {model_name} =====")
-    for threshold in Threshold:
-        y_pred=(y_proba>=threshold).astype(int)
-        precision=precision_score(y_test,y_pred,zero_division=0)
-        pricision=precision_score(y_test,y_pred,zero_division=0)
-        recall = recall_score(y_test, y_pred, zero_division=0)
-        f1 = f1_score(y_test, y_pred, zero_division=0)
-        tp, fp, fn, tn = confusion_matrix(
-            y_test, y_pred, labels=[0, 1]).ravel()
+    models = {
+        "Logistic Regression": logistic_model,
+        "KNN": knn_model,
+        "Decision Tree": tree_model
+    }
+    Threshold=[0.3,0.5,0.7]
 
-        print(f"\nThreshold: {threshold}")
-        print(f"Precision: {precision:.4f}")
-        print(f"Recall: {recall:.4f}")
-        print(f"F1-score: {f1:.4f}")
-        print(f"False Positives: {fp}")
-        print(f"False Negatives: {fn}")
+    for model_name,model in models.items():
+        y_proba=model.predict_proba(X_test)[:,1]
+        print(f"\n===== {model_name} =====")
+        for threshold in Threshold:
+            y_pred=(y_proba>=threshold).astype(int)
+            precision=precision_score(y_test,y_pred,zero_division=0)
+            recall = recall_score(y_test, y_pred, zero_division=0)
+            f1 = f1_score(y_test, y_pred, zero_division=0)
+            tp, fp, fn, tn = confusion_matrix(
+                y_test, y_pred, labels=[0, 1]).ravel()
+
+            print(f"\nThreshold: {threshold}")
+            print(f"Precision: {precision:.4f}")
+            print(f"Recall: {recall:.4f}")
+            print(f"F1-score: {f1:.4f}")
+            print(f"False Positives: {fp}")
+            print(f"False Negatives: {fn}")
+
+#############################################################################################################
+
+# save model and scalaler in folder/models//
+def save_model_scal():
+
+    joblib.dump(
+        knn_model.named_steps["model"],
+        BASE_DIR / "models" / "model.pkl"
+        )
+
+    joblib.dump(
+        knn_model.named_steps["scaler"],
+        BASE_DIR / "models" / "scal.pkl"
+        )
