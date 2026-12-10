@@ -9,6 +9,7 @@ def main ():
 
     model = joblib.load(BASE_DIR / "models" / "model.pkl")  
     scaler = joblib.load(BASE_DIR / "models" / "scal.pkl")
+    OUTPUT_PATH = BASE_DIR / "data" / "output.json"
 
     # Load JSON input
     with open(BASE_DIR / "data" /"input.json", "r") as file:
@@ -22,13 +23,17 @@ def main ():
         [[data[feature] for feature in features]],
         columns=features
     )
+    print("X_new\n",X_new)
 
     # Apply scaling
     X_scaled = scaler.transform(X_new)
+    print("X_scaled\n", X_scaled)
+    print("=========================")
 
     # Predict fraud probability
     probability = model.predict_proba(X_scaled)[0,1]
-    print(probability)
+    print("probability\n",probability)
+    print("========================")
 
     # Apply threshold
     threshold = 0.3
@@ -43,7 +48,14 @@ def main ():
         "status": "success"
     }
 
+    with open(OUTPUT_PATH, "w") as file:
+        json.dump(result, file, indent=4)
+
+    print("Prediction result:")
     print(json.dumps(result, indent=4))
+    print(f"\nOutput saved to: {OUTPUT_PATH}")
+
+    
 
 if __name__ == "__main__" :
     main()
