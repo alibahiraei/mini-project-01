@@ -256,9 +256,9 @@ The models are evaluated using the following metrics:
 
 | Model | Precision | Recall | F1-score | Accuracy |
 |---|---:|---:|---:|---:|
-| Logistic Regression | [.826] | [.632] | [.716] | [.999] |
-| KNN | [.918] | [.806] | [.858] | [.999] |
-| Decision Tree | [.752] | [.744] | [.748] | [.999] |
+| Logistic Regression | .826 | .632 | .716 | .999 |
+| KNN | .918 | .806 | .858 | .999 |
+| Decision Tree | .752 | .744 | .748 | .999 |
 
 ---
 
@@ -437,9 +437,9 @@ KNN achieved the highest mean Precision and mean F1-score in the recorded 5-Fold
 
 ## 17. Selected Classification Threshold
 
-**Current threshold: 0.5 (initial operating point).**
+**Current threshold: 0.5 .**
 
-The threshold of 0.5 is retained as the initial operating point for the KNN model. However, the threshold experiment recorded in Phase 4 was performed with Logistic Regression. Therefore, the threshold results for Logistic Regression do not prove that 0.5 is the best threshold for KNN. A separate threshold comparison for KNN is needed to confirm the final value.
+
 
 ## 18. KNN Test Evaluation Results
 
@@ -479,16 +479,14 @@ Therefore, Accuracy alone is not a reliable measure of model performance. Precis
 
 ## 21. Overfitting Behavior
 
-Cross-validation was used to evaluate the model across different data splits. KNN achieved a mean F1-score of 0.833 across the five folds and a test F1-score of 0.8587.
-
-These results are encouraging. However, training scores and fold-by-fold score variation have not been included here, so overfitting cannot be ruled out conclusively from these results alone.
+ if we train the model whit k=10 or higher there ia a possibility of overfiting
 
 ## 22. False Positive / False Negative Trade-off
 
 The KNN model produced:
 
-- 7 False Positives: legitimate transactions incorrectly flagged as fraud.
-- 19 False Negatives: fraudulent transactions incorrectly classified as legitimate.
+- 7 False Positives: 
+- 19 False Negatives:
 
 A low number of False Positives reduces unnecessary fraud alerts and manual investigations. However, False Negatives represent fraudulent transactions that the model failed to detect. For a fraud detection system, missing fraudulent transactions can be costly. Therefore, improving Recall while keeping False Positives at an acceptable level is important.
 
@@ -496,7 +494,6 @@ A low number of False Positives reduces unnecessary fraud alerts and manual inve
 
 KNN was selected as the final model because it achieved the highest mean Precision and F1-score in the recorded cross-validation comparison, strong test-set Precision and Recall, and only 7 False Positives.
 
-The threshold of 0.5 is currently used as an initial operating point. It should be confirmed by evaluating different thresholds specifically for KNN and considering the costs of False Positives and False Negatives.
 
 ---
 
